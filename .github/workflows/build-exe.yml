@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 jobs:
-  build-windows:
+  build-windows-rust:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -24,27 +24,38 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install project dependencies
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install web dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Build web renderer
+      - name: Build web frontend
         run: npm run build
 
-      - name: Generate desktop icon
-        run: node electron/generate-icon.mjs
+      - name: Generate Windows icons
+        run: node scripts/generate-icons.mjs
 
-      - name: Install Electron packager
-        run: npm install --no-save --legacy-peer-deps electron electron-builder
+      - name: Build Tauri Rust EXE
+        run: npx --yes @tauri-apps/cli@2 build --bundles nsis
 
-      - name: Package Windows EXE (NSIS & Portable)
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npx electron-builder --win --x64 --publish never
+      - name: Collect EXE files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          Copy-Item "src-tauri/target/release/rbxlaunch.exe" "release/RbxLaunch-1.0.0-portable.exe"
+          Copy-Item "src-tauri/target/release/bundle/nsis/*.exe" "release/"
+          Get-ChildItem release/*.exe | Format-Table Name, @{Label="SizeMB";Expression={[math]::Round($_.Length/1MB,2)}}
 
       - name: Upload EXE artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: RbxLaunch-Windows-EXE
+          name: RbxLaunch-Rust-Windows-EXE
           path: release/*.exe
           if-no-files-found: error
 

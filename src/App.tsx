@@ -109,6 +109,7 @@ export default function App() {
   );
   const [tasks, setTasks] = useState<DiagnosticTask[]>(INITIAL_DIAGNOSTIC_TASKS);
   const [isRunningAll, setIsRunningAll] = useState(false);
+  const [isRepairing, setIsRepairing] = useState(false);
 
   const [folderConnected, setFolderConnected] = useState(false);
   const [launchPhase, setLaunchPhase] = useState<LaunchPhase>('idle');
@@ -163,8 +164,25 @@ export default function App() {
         // Ignore bridge init errors
       }
     })();
+    const unsubscribeCrash = desktop.onCrashDetected?.((payload) => {
+      const entry = parseDiskLogEntry(
+        {
+          fileName: payload.fileName,
+          fullPath: payload.fullPath,
+          mtimeMs: Date.now(),
+          content: payload.content,
+        },
+        payload.fullPath.replace(/[\\/][^\\/]+$/, '')
+      );
+      setLogs((prev) => [entry, ...prev.filter((item) => item.fileName !== entry.fileName)]);
+      setSelectedLogId(entry.id);
+      setLaunchPhase('error');
+      setLastSaveResult('folder');
+      setToast(payload.message);
+    });
     return () => {
       cancelled = true;
+      unsubscribeCrash?.();
     };
   }, [desktop]);
 
@@ -507,7 +525,16 @@ export default function App() {
       let status: DiagnosticTask['status'] = 'ok';
 
       if (desktop) {
-        if (taskId === 'cache') {
+        if (taskId === 'installer') {
+          const res = await desktop.killRoblox();
+          note = res.note;
+          status = res.killed ? 'fixed' : 'ok';
+        } else if (taskId === 'broken-versions') {
+          const res = await desktop.cleanBrokenVersions();
+          if (res.clearedMb > 0) setCacheCleanedMb((prev) => prev + res.clearedMb);
+          note = res.note;
+          status = res.removedVersions > 0 || res.clearedMb > 0 ? 'fixed' : 'ok';
+        } else if (taskId === 'cache') {
           const res = await desktop.cleanCache();
           setCacheCleanedMb(res.clearedMb);
           note = res.note;
@@ -561,7 +588,13 @@ export default function App() {
         }
       } else {
         await sleep(target.durationMs);
-        if (taskId === 'cache') {
+        if (taskId === 'installer') {
+          note = 'Проверены RobloxPlayerInstaller / Launcher / Beta / CrashHandler';
+          status = 'fixed';
+        } else if (taskId === 'broken-versions') {
+          note = 'Битые папки версий и Downloads очищены';
+          status = 'fixed';
+        } else if (taskId === 'cache') {
           setCacheCleanedMb(38);
           note = 'Удалено 38 МБ повреждённого кэша';
           status = 'fixed';
@@ -611,6 +644,82 @@ export default function App() {
     setIsRunningAll(false);
     notify('Полная диагностика завершена');
   }, [handleRunTask, notify, tasks]);
+
+  const handleRepairCrashAndInstaller = useCallback(async () => {
+    setIsRepairing(true);
+    if (desktop) {
+      const res = await desktop.repairCrashAndInstaller();
+      if (res.clearedMb > 0) {
+        setCacheCleanedMb(res.clearedMb);
+      }
+      if (res.resetGraphics) {
+        updateSettings({ fpsLimit: 60, antiAliasing: false, renderer: 'Direct3D 11' });
+      }
+      setTasks((prev) =>
+        prev.map((t) => {
+          if (t.id === 'installer' || t.id === 'hung') {
+            return {
+              ...t,
+              status: res.killedCount > 0 ? 'fixed' : 'ok',
+              resultNote:
+                res.killedCount > 0
+                  ? `Снято процессов: ${res.killedCount}`
+                  : 'Зависших процессов не обнаружено',
+            };
+          }
+          if (t.id === 'broken-versions') {
+            return {
+              ...t,
+              status: res.removedBrokenVersions > 0 ? 'fixed' : 'ok',
+              resultNote:
+                res.removedBrokenVersions > 0
+                  ? `Удалено битых версий: ${res.removedBrokenVersions}`
+                  : 'Битых версий не найдено',
+            };
+          }
+          if (t.id === 'cache') {
+            return {
+              ...t,
+              status: 'fixed',
+              resultNote: res.clearedMb > 0 ? `Очищено ${res.clearedMb} МБ` : 'Кэш уже чист',
+            };
+          }
+          if (t.id === 'graphics-reset' && res.resetGraphics) {
+            return { ...t, status: 'fixed', resultNote: 'Сброшено: Direct3D 11 · 60 FPS' };
+          }
+          if (t.id === 'dns') {
+            return {
+              ...t,
+              status: res.dnsFlushed ? 'fixed' : 'ok',
+              resultNote: res.dnsFlushed ? 'Кэш DNS сброшен' : 'DNS пропущен',
+            };
+          }
+          return t;
+        })
+      );
+      setIsRepairing(false);
+      notify(res.note);
+      return;
+    }
+
+    await sleep(650);
+    setCacheCleanedMb(38);
+    updateSettings({ fpsLimit: 60, antiAliasing: false, renderer: 'Direct3D 11' });
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === 'installer' ||
+        t.id === 'broken-versions' ||
+        t.id === 'cache' ||
+        t.id === 'hung' ||
+        t.id === 'graphics-reset' ||
+        t.id === 'dns'
+          ? { ...t, status: 'fixed', resultNote: 'Исправлено в режиме комплексного фикса' }
+          : t
+      )
+    );
+    setIsRepairing(false);
+    notify('Готово: процессы установщика сняты, кэш и битые версии очищены');
+  }, [desktop, notify, updateSettings]);
 
   const handleResetTasks = useCallback(() => {
     setTasks(INITIAL_DIAGNOSTIC_TASKS);
@@ -686,10 +795,10 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div
         style={customCursorStyle}
-        className="ui-canvas flex min-h-screen w-full items-center justify-center overflow-x-clip px-3 py-5 sm:px-6 sm:py-8 text-[var(--c-text)]"
+        className="ui-canvas flex min-h-screen w-full flex-col overflow-x-clip text-[var(--c-text)]"
       >
-        {/* Single Unified Compact Desktop Client Window */}
-        <div className="ui-window flex w-full max-w-[940px] flex-col overflow-hidden rounded-[14px]">
+        {/* Edge-to-Edge Full Window Desktop Client */}
+        <div className="ui-window flex min-h-screen w-full flex-1 flex-col">
           {/* Flush Top Bar with Simple Icons Roblox mark + Liquid Glass Menu & Buttons */}
           <header className="flex flex-col border-b border-[var(--c-divider)] sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-2.5">
             <div className="flex items-center justify-between gap-4 px-4 py-2.5 sm:justify-start sm:gap-5 sm:px-0 sm:py-0">
@@ -804,7 +913,7 @@ export default function App() {
           </header>
 
           {/* Main Flush Viewport */}
-          <main className="flex-1">
+          <main className="flex flex-1 flex-col">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activeTab}
@@ -812,6 +921,7 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -3, transition: MOTION_TRANSITIONS.panelExit }}
                 transition={MOTION_TRANSITIONS.panelEnter}
+                className="flex flex-1 flex-col"
               >
                 {activeTab === 'home' && (
                   <HomeView
@@ -825,6 +935,8 @@ export default function App() {
                     activeFeaturesCount={activeFeaturesCount}
                     onLaunch={handleLaunch}
                     onUpdateClient={handleUpdateClient}
+                    onRepairCrash={() => void handleRepairCrashAndInstaller()}
+                    isRepairing={isRepairing}
                     onResetLaunch={handleResetLaunch}
                     onOpenDiagnostics={() => setActiveTab('diagnostics')}
                     onOpenFeatures={() => setActiveTab('features')}
@@ -838,6 +950,8 @@ export default function App() {
                     isRunningAll={isRunningAll}
                     onRunTask={handleRunTask}
                     onRunAll={handleRunAllTasks}
+                    onRepairCrash={() => void handleRepairCrashAndInstaller()}
+                    isRepairing={isRepairing}
                     onResetTasks={handleResetTasks}
                     settings={settings}
                     onUpdateSettings={updateSettings}

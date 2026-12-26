@@ -30,6 +30,8 @@ interface HomeViewProps {
   activeFeaturesCount: number;
   onLaunch: (forceFailure?: boolean) => void;
   onUpdateClient: () => void;
+  onRepairCrash: () => void;
+  isRepairing?: boolean;
   onResetLaunch: () => void;
   onOpenDiagnostics: () => void;
   onOpenFeatures: () => void;
@@ -47,6 +49,8 @@ export function HomeView({
   activeFeaturesCount,
   onLaunch,
   onUpdateClient,
+  onRepairCrash,
+  isRepairing = false,
   onResetLaunch,
   onOpenDiagnostics,
   onOpenFeatures,
@@ -66,7 +70,7 @@ export function HomeView({
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[1.28fr_0.72fr] min-h-[380px]">
+    <div className="grid flex-1 grid-cols-1 md:grid-cols-[1.28fr_0.72fr] min-h-[380px]">
       {/* Left Main Launch Stage */}
       <div className="flex flex-col justify-between p-6 sm:p-9">
         <div className="space-y-5">
@@ -324,9 +328,27 @@ export function HomeView({
         <div className="mt-6 flex flex-col gap-2 text-[13px]">
           <button
             type="button"
-            disabled={isBusy}
-            onClick={() => onLaunch(true)}
+            disabled={isBusy || isRepairing}
+            onClick={onRepairCrash}
             className="ui-button flex items-center justify-between rounded-[10px] px-3 py-2 text-left disabled:opacity-40 cursor-pointer"
+          >
+            <span>{isRepairing ? 'Исправление...' : 'Починить вылет и установщик'}</span>
+            {isRepairing ? (
+              <CircleNotchIcon size={15} weight="bold" className="shrink-0 animate-spin" />
+            ) : (
+              <ArrowsClockwiseIcon
+                size={15}
+                weight="duotone"
+                className="shrink-0"
+                style={{ color: 'var(--c-accent)' }}
+              />
+            )}
+          </button>
+          <button
+            type="button"
+            disabled={isBusy || isRepairing}
+            onClick={() => onLaunch(true)}
+            className="ui-press flex items-center justify-between rounded-[9px] px-3 py-2 text-left text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)] disabled:opacity-40 cursor-pointer"
           >
             <span>Тест сбоя (сохранить лог)</span>
             <WarningIcon

@@ -27,6 +27,8 @@ interface DiagnosticsViewProps {
   isRunningAll: boolean;
   onRunTask: (taskId: string) => void;
   onRunAll: () => void;
+  onRepairCrash: () => void;
+  isRepairing?: boolean;
   onResetTasks: () => void;
   settings: AppSettings;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
@@ -41,6 +43,8 @@ export function DiagnosticsView({
   isRunningAll,
   onRunTask,
   onRunAll,
+  onRepairCrash,
+  isRepairing = false,
   onResetTasks,
   settings,
   onUpdateSettings,
@@ -78,7 +82,7 @@ export function DiagnosticsView({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[1.18fr_0.82fr]">
+    <div className="grid flex-1 grid-cols-1 lg:grid-cols-[1.18fr_0.82fr]">
       {/* Left: Flush Repair Checklist */}
       <div className="p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
@@ -90,7 +94,7 @@ export function DiagnosticsView({
               Выполнено {completedCount} / {tasks.length} проверок
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {completedCount > 0 && !isRunningAll && (
               <GlassButton size="sm" variant="ghost" onClick={onResetTasks}>
                 <ArrowCounterClockwiseIcon size={14} weight="duotone" />
@@ -98,10 +102,24 @@ export function DiagnosticsView({
               </GlassButton>
             )}
             <GlassButton
+              size="sm"
+              onClick={onRepairCrash}
+              disabled={isRunningAll || isRepairing}
+            >
+              {isRepairing ? (
+                <>
+                  <CircleNotchIcon size={14} weight="bold" className="animate-spin" />
+                  <span>Фикс...</span>
+                </>
+              ) : (
+                <span>Починить вылет</span>
+              )}
+            </GlassButton>
+            <GlassButton
               variant="primary"
               size="sm"
               onClick={onRunAll}
-              disabled={isRunningAll}
+              disabled={isRunningAll || isRepairing}
             >
               {isRunningAll ? (
                 <>

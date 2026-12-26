@@ -162,13 +162,31 @@ export const INITIAL_SETTINGS: AppSettings = {
 
 export const INITIAL_DIAGNOSTIC_TASKS: DiagnosticTask[] = [
   {
+    id: 'installer',
+    title: 'Снять зависший RobloxPlayerInstaller',
+    description: 'Исправляет окно «another RobloxPlayerInstaller is running» и закрывает фоновый установщик',
+    category: 'Запуск',
+    durationMs: 420,
+    status: 'idle',
+    resultNote: 'Снимает Installer / Launcher / Beta / CrashHandler',
+  },
+  {
+    id: 'broken-versions',
+    title: 'Удалить битые папки версий и Downloads',
+    description: 'Очищает недокачанные version-* без RobloxPlayerBeta.exe, вызывающие вылет при старте',
+    category: 'Память',
+    durationMs: 560,
+    status: 'idle',
+    resultNote: 'Безопасно для рабочих файлов',
+  },
+  {
     id: 'cache',
     title: 'Очистить временный кэш',
     description: 'Удаляет повреждённые текстуры и кэш HTTP из папки LocalAppData',
     category: 'Память',
     durationMs: 650,
     status: 'idle',
-    resultNote: 'К найденным файлам: 38 МБ',
+    resultNote: 'Временные файлы Temp\\Roblox',
   },
   {
     id: 'hung',
@@ -330,6 +348,19 @@ const FAILURE_TEMPLATES: FailureTemplate[] = [
       'Обнаружена задержка переключения энергосбережения GPU (> 2.4 с)',
       'Попробуйте режим Direct3D 11 с лимитом 60 FPS или резервный OpenGL',
       'Рекомендуется закрыть оверлеи и повторить запуск',
+    ],
+  },
+  {
+    code: 'INST-LOCK',
+    title: 'Конфликт: другой RobloxPlayerInstaller уже запущен',
+    category: 'Запуск',
+    summary: 'В фоне остался зависший установщик или недокачанная версия Roblox.',
+    fixTaskId: 'installer',
+    fixLabel: 'Снять установщик',
+    details: [
+      'Critical Error: Cannot continue installation because another RobloxPlayerInstaller is running',
+      'Завершите RobloxPlayerInstaller.exe, RobloxPlayerLauncher.exe и RobloxCrashHandler.exe',
+      'Удалите битые папки в %LocalAppData%\\Roblox\\Versions и очистите Downloads',
     ],
   },
   {
