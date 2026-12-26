@@ -17,10 +17,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
 
@@ -53,7 +53,7 @@ jobs:
           Get-ChildItem release/*.exe | Format-Table Name, @{Label="SizeMB";Expression={[math]::Round($_.Length/1MB,2)}}
 
       - name: Upload EXE artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: RbxLaunch-Rust-Windows-EXE
           path: release/*.exe
