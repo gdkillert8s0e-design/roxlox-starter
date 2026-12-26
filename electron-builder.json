@@ -5,8 +5,11 @@
   "extraMetadata": {
     "main": "electron/main.cjs",
     "version": "1.0.0",
+    "author": "RbxLaunch",
     "description": "Компактный лаунчер и диагностика Roblox для ноутбуков"
   },
+  "npmRebuild": false,
+  "buildDependenciesFromSource": false,
   "directories": {
     "output": "release"
   },
@@ -14,7 +17,8 @@
     "dist/**/*",
     "electron/**/*",
     "package.json",
-    "!electron/generate-icon.mjs"
+    "!electron/generate-icon.mjs",
+    "!**/node_modules/**/*"
   ],
   "win": {
     "target": [
@@ -27,17 +31,17 @@
         "arch": ["x64"]
       }
     ],
-    "icon": "electron/icon.png",
-    "artifactName": "RbxLaunch-${version}-${arch}-${target}.${ext}"
+    "icon": "electron/icon.png"
   },
   "nsis": {
     "oneClick": false,
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
-    "shortcutName": "RbxLaunch"
+    "shortcutName": "RbxLaunch",
+    "artifactName": "RbxLaunch-${version}-${arch}-setup.${ext}"
   },
   "portable": {
-    "artifactName": "RbxLaunch-${version}-portable.${ext}"
+    "artifactName": "RbxLaunch-${version}-${arch}-portable.${ext}"
   }
 }

@@ -8,8 +8,8 @@
 2. Откройте вкладку **Actions** → **Build Windows EXE**.
 3. Дождитесь завершения сборки (примерно 2–4 минуты).
 4. Скачайте архив **RbxLaunch-Windows-EXE** из блока **Artifacts** — внутри будут два файла:
-   - `RbxLaunch-1.0.0-x64-nsis.exe` — установщик Windows;
-   - `RbxLaunch-1.0.0-portable.exe` — портативная версия без установки.
+   - `RbxLaunch-1.0.0-x64-setup.exe` — установщик Windows;
+   - `RbxLaunch-1.0.0-x64-portable.exe` — портативная версия без установки.
 
 Чтобы автоматически создать **GitHub Release** с прикреплёнными `.exe`, отправьте тег версии:
 
@@ -35,7 +35,7 @@ git push origin v1.0.0
 npm install --legacy-peer-deps
 npm run build
 node electron/generate-icon.mjs
-npm install --no-save electron electron-builder
+npm install --no-save --legacy-peer-deps electron electron-builder
 npx electron-builder --win --x64 --publish never
 ```
 
