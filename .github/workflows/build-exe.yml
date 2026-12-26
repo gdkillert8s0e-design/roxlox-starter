@@ -1,0 +1,54 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install project dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build web renderer
+        run: npm run build
+
+      - name: Generate desktop icon
+        run: node electron/generate-icon.mjs
+
+      - name: Install Electron packager
+        run: npm install --no-save electron electron-builder
+
+      - name: Package Windows EXE (NSIS & Portable)
+        run: npx electron-builder --win --x64 --publish never
+
+      - name: Upload EXE artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: RbxLaunch-Windows-EXE
+          path: release/*.exe
+          if-no-files-found: error
+
+      - name: Publish GitHub Release on version tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.exe

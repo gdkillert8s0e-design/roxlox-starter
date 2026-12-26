@@ -1,0 +1,43 @@
+{
+  "appId": "com.rbxlaunch.desktop",
+  "productName": "RbxLaunch",
+  "copyright": "Copyright © 2026 RbxLaunch",
+  "extraMetadata": {
+    "main": "electron/main.cjs",
+    "version": "1.0.0",
+    "description": "Компактный лаунчер и диагностика Roblox для ноутбуков"
+  },
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "package.json",
+    "!electron/generate-icon.mjs"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      },
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "electron/icon.png",
+    "artifactName": "RbxLaunch-${version}-${arch}-${target}.${ext}"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "RbxLaunch"
+  },
+  "portable": {
+    "artifactName": "RbxLaunch-${version}-portable.${ext}"
+  }
+}

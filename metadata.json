@@ -1,0 +1,6 @@
+{
+  "name": "RbxLaunch",
+  "description": "Компактный помощник для стабильного запуска Roblox на ноутбуках с автоматическим сохранением логов ошибок в папку.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
